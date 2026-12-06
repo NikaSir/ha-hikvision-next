@@ -134,7 +134,7 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry):
                 unique_id=new_unique_id,
             )
 
-        config_entry.version = 2
+        hass.config_entries.async_update_entry(config_entry, version=2)
 
     # 2 -> 3: Delete previous alaram server sensor entities
     if config_entry.version == 2:
