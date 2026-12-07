@@ -69,6 +69,8 @@ The scope supported features depends on device model, setup and firmware version
 
 ## Installation
 
+Requires Home Assistant Core 2024.11.0 or later.
+
 [<img src="https://my.home-assistant.io/badges/hacs_repository.svg">](https://my.home-assistant.io/redirect/hacs_repository/?owner=NikaSir&repository=ha-hikvision-next&category=integration)
 
 ### With HACS
