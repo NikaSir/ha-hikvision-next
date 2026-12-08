@@ -37,6 +37,24 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.test.txt
 
+      - name: Install the manifest minimum for xmltodict
+        if: matrix.python-version == '3.12'
+        run: |
+          minimum=$(python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path('custom_components/hikvision_next/manifest.json').read_text())
+          version, = (
+              requirement.removeprefix('xmltodict>=')
+              for requirement in manifest['requirements']
+              if requirement.startswith('xmltodict>=')
+          )
+          print(f'xmltodict=={version}')
+          PY
+          )
+          python -m pip install "$minimum"
+
       - name: Run pytest
         run: |
           pytest
