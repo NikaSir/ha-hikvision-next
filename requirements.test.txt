@@ -1,5 +1,6 @@
 # manifest.json
-xmltodict==1.0.4
+# CI also tests the manifest minimum independently on Python 3.12.
+xmltodict==1.0.5
 requests-toolbelt==1.0.0
 
 # tests
