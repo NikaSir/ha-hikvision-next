@@ -1,0 +1,46 @@
+{
+  "schema": "nikas-branch-archive-v1",
+  "repository": "NikaSir/ha-hikvision-next",
+  "created_date": "2026-12-20",
+  "group": "B",
+  "archive_branch": "archive/group-b-2026-12-20",
+  "warning": "Архив исходных Git-коммитов. Не сливать с main. Не удалять без независимого git bundle.",
+  "branches": [
+    {
+      "name": "codex/fleet-maintenance-20260914",
+      "sha": "5df215cc5dabe80601dca4357cebac00d5fcc71e",
+      "merged_pr": 5,
+      "squash_merge_sha": "e16247b68202a44c37a01d16dbdcac555348c6d8"
+    },
+    {
+      "name": "codex/hikvision-valid-sensor-ids",
+      "sha": "45d73dcb871434aaee3844db24765b0bb8af75fe",
+      "merged_pr": 11,
+      "squash_merge_sha": "8fc9b51d360c16112350fc12e4195d7ef2bf29df"
+    },
+    {
+      "name": "fix/a02-verify-notification-source",
+      "sha": "e1dbcaebffbeae93c035bfc2d733583cca1bf112",
+      "merged_pr": 1,
+      "squash_merge_sha": "ef8ddadfff9f0c626906b7d1d37e6000f90e3ca2"
+    },
+    {
+      "name": "fix/a13-coordinator-failure",
+      "sha": "85352a9173a9af56e1120b5d2afa2a6be3ae8ea4",
+      "merged_pr": 2,
+      "squash_merge_sha": "53760a0394dc49423366844ba3e63f2d7de0ee4e"
+    },
+    {
+      "name": "fix/a14-preserve-entity-disable",
+      "sha": "584d42c99d82fd10e546381046d50d6226045382",
+      "merged_pr": 3,
+      "squash_merge_sha": "1af73fcc4e715542d7dc78f1e86b96b22c1bb6ea"
+    },
+    {
+      "name": "fix/required-regression-gate",
+      "sha": "cc394e929cd7c9633b95c0aece7d67bdbf1f9966",
+      "merged_pr": 4,
+      "squash_merge_sha": "c234fd523e440bfaef77698d98a9f379d6b74363"
+    }
+  ]
+}
