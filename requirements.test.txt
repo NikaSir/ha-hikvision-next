@@ -11,6 +11,9 @@ pytest-cov>=4.1.0; python_version < "3.14"
 pytest-cov>=7.1.0; python_version >= "3.14"
 pytest-homeassistant-custom-component==0.13.181; python_version < "3.14"
 pytest-homeassistant-custom-component>=0.13.375; python_version >= "3.14"
+# HA 2026.10.4 test fixtures patch habluetooth.util.recover_adapter; 10.x removed it.
+# 9.0.0 was verified in the previous green Python 3.14 CI run (50656025425).
+habluetooth==9.0.0; python_version >= "3.14"
 # Core 2024.11.0 uses acme 2.11, which still imports josepy.ComparableX509.
 josepy==1.15.0; python_version < "3.14"
 
