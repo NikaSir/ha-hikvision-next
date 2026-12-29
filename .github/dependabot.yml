@@ -11,3 +11,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # These are test-runtime compatibility boundaries, not HA runtime requirements.
+    # Revisit together with the fixture/HA matrix during a coordinated upgrade.
+    ignore:
+      - dependency-name: habluetooth
+        versions: [">=10"]
+      - dependency-name: josepy
+        versions: [">=2"]
+      # The two Python markers represent distinct minimum/current HA baselines.
+      # Do not bump either fixture stack in an isolated routine version update.
+      - dependency-name: pytest-homeassistant-custom-component
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
