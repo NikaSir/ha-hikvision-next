@@ -55,6 +55,13 @@ jobs:
           )
           python -m pip install "$minimum"
 
+      - name: Check test dependency policy
+        run: python -m unittest discover -s tests -p test_ci_dependency_policy.py -v
+
+      - name: Verify HA Bluetooth fixture API
+        if: matrix.python-version == '3.14'
+        run: python -c "from habluetooth.util import recover_adapter; assert callable(recover_adapter)"
+
       - name: Run pytest
         run: |
           pytest

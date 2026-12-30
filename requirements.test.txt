@@ -6,11 +6,12 @@ requests-toolbelt==1.0.0
 # tests
 pytest
 pytest-asyncio
-# Test the HACS minimum on Python 3.12 and current HA on Python 3.14.
+# Test the HACS minimum on Python 3.12 and the validated HA 2026.10.4 on Python 3.14.
+# Upgrade the fixture stacks and compatibility pins together; see dependabot.yml.
 pytest-cov>=4.1.0; python_version < "3.14"
 pytest-cov>=7.1.0; python_version >= "3.14"
 pytest-homeassistant-custom-component==0.13.181; python_version < "3.14"
-pytest-homeassistant-custom-component>=0.13.375; python_version >= "3.14"
+pytest-homeassistant-custom-component==0.13.375; python_version >= "3.14"
 # HA 2026.10.4 test fixtures patch habluetooth.util.recover_adapter; 10.x removed it.
 # 9.0.0 was verified in the previous green Python 3.14 CI run (50656025425).
 habluetooth==9.0.0; python_version >= "3.14"
