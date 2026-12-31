@@ -3,6 +3,7 @@
 Also runnable with unittest before pytest initializes Home Assistant fixtures.
 """
 from pathlib import Path
+import json
 import unittest
 
 from packaging.requirements import Requirement
@@ -11,6 +12,7 @@ from packaging.version import Version
 import yaml
 from importlib import metadata
 from scripts import check_ci_runtime as runtime
+from scripts import check_ci_lock as lock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,6 +82,45 @@ class CIDependencyPolicyTests(unittest.TestCase):
         self.assertEqual(named[names[6]]["run"], "python scripts/check_ci_runtime.py")
         self.assertIn("--junitxml=", named[names[7]]["run"])
         self.assertEqual(named[names[8]]["if"], "${{ always() }}")
+
+    def test_hash_locks_cover_every_active_direct_requirement(self):
+        manifest = json.loads((ROOT / "custom_components/hikvision_next/manifest.json").read_text())
+        xml_requirement, = [Requirement(r) for r in manifest["requirements"]
+                            if Requirement(r).name == "xmltodict"]
+        floor, = xml_requirement.specifier
+        self.assertEqual(floor.operator, ">=")
+        for python in ("3.12", "3.14"):
+            locked = lock.load_locks(python)
+            marker_env = {"python_version": python, "python_full_version": python + ".0"}
+            for line in (ROOT / "requirements.test.txt").read_text().splitlines():
+                if not line.strip() or line.lstrip().startswith("#"):
+                    continue
+                requirement = Requirement(line)
+                if requirement.marker and not requirement.marker.evaluate(marker_env):
+                    continue
+                name = lock.normalize(requirement.name)
+                with self.subTest(python=python, requirement=line):
+                    self.assertIn(name, locked)
+                    if python == "3.12" and name == "xmltodict":
+                        self.assertEqual(locked[name][0], floor.version)
+                    else:
+                        self.assertIn(Version(locked[name][0]), requirement.specifier)
+            for declaration in manifest["requirements"]:
+                requirement = Requirement(declaration)
+                self.assertIn(Version(locked[lock.normalize(requirement.name)][0]), requirement.specifier)
+
+    def test_each_matrix_cell_installs_the_reviewed_lock(self):
+        job = yaml.safe_load((ROOT / ".github/workflows/testing.yml").read_text())["jobs"]["repository-checks"]
+        steps = {step.get("name"): step for step in job["steps"]}
+        for python, name in (("3.12", "Install the manifest minimum for xmltodict"), ("3.14", "Install dependencies")):
+            with self.subTest(python=python):
+                step = steps[name]
+                self.assertEqual(step["if"], f"matrix.python-version == '{python}'")
+                self.assertIn("--require-hashes --no-build-isolation", step["run"])
+                self.assertIn(f"-r requirements/ci/python-{python}.txt", step["run"])
+                self.assertNotIn("continue-on-error", step)
+        self.assertIn("--require-hashes", steps["Install hash-pinned CI build tools"]["run"])
+        self.assertIn("--installed", steps["Check installed hash lock graph"]["run"])
 
     def test_dependabot_blocks_known_incompatible_ranges(self):
         config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())

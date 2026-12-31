@@ -21,6 +21,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v7
         with:
@@ -39,28 +41,24 @@ jobs:
           echo "$RUNNER_TEMP/nikas-ci-venv/bin" >> "$GITHUB_PATH"
           echo "VIRTUAL_ENV=$RUNNER_TEMP/nikas-ci-venv" >> "$GITHUB_ENV"
 
-      - name: Install dependencies
+      - name: Verify hash lock policy before installation
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.test.txt
+          python scripts/check_ci_lock.py --python ${{ matrix.python-version }}
+          python -m unittest discover -s tests -p test_ci_lock.py -v
+
+      - name: Install hash-pinned CI build tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/hikvision-test-env"
+          python -m pip --isolated install --index-url https://pypi.org/simple --no-cache-dir --require-hashes --no-deps --force-reinstall --report "$RUNNER_TEMP/hikvision-test-env/bootstrap-install.json" -r requirements/ci/bootstrap-python-${{ matrix.python-version }}.txt
+          python -m pip check
+
+      - name: Install dependencies
+        if: matrix.python-version == '3.14'
+        run: python -m pip --isolated install --index-url https://pypi.org/simple --no-cache-dir --require-hashes --no-build-isolation --report "$RUNNER_TEMP/hikvision-test-env/lock-install.json" -r requirements/ci/python-3.14.txt
 
       - name: Install the manifest minimum for xmltodict
         if: matrix.python-version == '3.12'
-        run: |
-          minimum=$(python - <<'PY'
-          import json
-          from pathlib import Path
-
-          manifest = json.loads(Path('custom_components/hikvision_next/manifest.json').read_text())
-          version, = (
-              requirement.removeprefix('xmltodict>=')
-              for requirement in manifest['requirements']
-              if requirement.startswith('xmltodict>=')
-          )
-          print(f'xmltodict=={version}')
-          PY
-          )
-          python -m pip install "$minimum"
+        run: python -m pip --isolated install --index-url https://pypi.org/simple --no-cache-dir --require-hashes --no-build-isolation --report "$RUNNER_TEMP/hikvision-test-env/lock-install.json" -r requirements/ci/python-3.12.txt
 
       - name: Check test dependency policy
         run: python -m unittest discover -s tests -p test_ci_dependency_policy.py -v
@@ -94,6 +92,9 @@ jobs:
 
       - name: Verify installed dependencies
         run: python -m pip check
+
+      - name: Check installed hash lock graph
+        run: python scripts/check_ci_lock.py --python ${{ matrix.python-version }} --installed
 
       - name: Verify real HA fixture API
         run: python scripts/check_ci_runtime.py

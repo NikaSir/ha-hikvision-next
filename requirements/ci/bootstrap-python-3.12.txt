@@ -1,0 +1,5 @@
+# NikaS CI-only baseline 43d8a75b6cb68761ce9d39e9fa8d6e9c5c1f9875
+# CPython 3.12; Linux x86_64, glibc 2.43; PyPI wheel/source release SHA-256.
+# Generated from reviewed main pip inspect/freeze; do not copy into HA manifest.
+pip==26.3.1 --hash=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb
+setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
