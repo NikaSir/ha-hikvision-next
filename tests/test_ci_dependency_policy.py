@@ -9,6 +9,8 @@ from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 import yaml
+from importlib import metadata
+from scripts import check_ci_runtime as runtime
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +54,33 @@ class CIDependencyPolicyTests(unittest.TestCase):
         self.assertIn(self.pinned_version("habluetooth", "3.14"), SpecifierSet(">=9,<10"))
         self.assertIn(self.pinned_version("josepy", "3.12"), SpecifierSet(">=1.15,<2"))
 
+    def test_both_cells_require_final_resolver_and_real_smoke(self):
+        jobs = yaml.safe_load((ROOT / ".github/workflows/testing.yml").read_text())["jobs"]
+        job = jobs["repository-checks"]
+        self.assertEqual(job["strategy"]["matrix"]["python-version"], ["3.12", "3.14"])
+        steps = job["steps"]
+        names = (
+            "Create isolated test environment",
+            "Install dependencies",
+            "Install the manifest minimum for xmltodict",
+            "Check test dependency policy",
+            "Capture resolved test environment",
+            "Verify installed dependencies",
+            "Verify real HA fixture API",
+            "Run pytest",
+            "Retain test dependency evidence",
+        )
+        named = {step.get("name"): step for step in steps}
+        offsets = [steps.index(named[name]) for name in names]
+        self.assertEqual(offsets, sorted(offsets))
+        for name in names[3:8]:
+            self.assertNotIn("if", named[name])
+            self.assertNotIn("continue-on-error", named[name])
+        self.assertEqual(named[names[5]]["run"], "python -m pip check")
+        self.assertEqual(named[names[6]]["run"], "python scripts/check_ci_runtime.py")
+        self.assertIn("--junitxml=", named[names[7]]["run"])
+        self.assertEqual(named[names[8]]["if"], "${{ always() }}")
+
     def test_dependabot_blocks_known_incompatible_ranges(self):
         config = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text())
         pip = [item for item in config["updates"] if item["package-ecosystem"] == "pip"]
@@ -72,6 +101,43 @@ class CIDependencyPolicyTests(unittest.TestCase):
                 "version-update:semver-patch",
             },
         )
+
+
+class InstalledEnvironmentTests(unittest.TestCase):
+    def versions(self, python, updates=None):
+        values = dict(runtime.ENVIRONMENTS[python])
+        values.update(updates or {})
+
+        def get(name):
+            if name not in values:
+                raise metadata.PackageNotFoundError(name)
+            return values[name]
+        return get
+
+    def test_both_exact_runtime_cells(self):
+        for python in runtime.ENVIRONMENTS:
+            with self.subTest(python=python):
+                runtime.validate_installed(python, self.versions(python))
+
+    def test_wrong_compatibility_and_fixture_versions_rejected(self):
+        for python, changes in (
+            ("3.12", {"josepy": "2.0.0"}),
+            ("3.14", {"habluetooth": "10.0.0"}),
+            ("3.12", {"xmltodict": "1.1.1"}),
+            ("3.14", {"homeassistant": "2026.12.0"}),
+            ("3.14", {runtime.LEGACY: "0.13.181"}),
+            ("3.12", {runtime.REPLACEMENT: "2026.12.0"}),
+        ):
+            with self.subTest(python=python, changes=changes), self.assertRaises(ValueError):
+                runtime.validate_installed(python, self.versions(python, changes))
+
+    def test_missing_package_and_unreviewed_python_rejected(self):
+        def missing(name):
+            raise metadata.PackageNotFoundError(name)
+        with self.assertRaises(metadata.PackageNotFoundError):
+            runtime.validate_installed("3.12", missing)
+        with self.assertRaises(ValueError):
+            runtime.validate_installed("3.13", missing)
 
 
 if __name__ == "__main__":
